@@ -13,13 +13,13 @@
 \setlist[enumerate]{leftmargin=*}
 \title{\textbf{ServerFort}\\Infraestructura Ubuntu Server segura, monitorizada y automatizada}
 \author{Hugo Poblaciones \and Sergi Blanca \and Unai Hervella}
-\date{30 de noviembre de 2026}
+\date{3 de diciembre de 2026}
 
 \begin{document}
 \maketitle
 \begin{center}
 De servidor Linux a infraestructura empresarial completa\\[0.5em]
-\large Proyecto de Grado Superior ASIX\\
+\large Proyecto de Grado Superior ASIX\\Memoria técnica -- Introducción y avances por sprints
 \end{center}
 \newpage
 \tableofcontents
@@ -50,5 +50,91 @@ Queremos pasar de un Ubuntu Server sin configurar a una pequeña infraestructura
 \item Automatizar tareas con Ansible y scripts.
 \item Hacer copias de seguridad y probar a restaurarlas, con un plan de recuperación ante desastres.
 \end{itemize}
+
+
+\clearpage
+\section{Sprint 1: preparación y organización en GitHub}
+\subsection{Objetivo}
+En este sprint preparamos las herramientas y la organización de ServerFort. Queríamos tener un lugar común para guardar el trabajo y repartir las tareas antes de empezar el montaje.
+
+\subsection{Trabajo realizado}
+\begin{itemize}
+\item Creamos el repositorio de ServerFort en GitHub y añadimos a Hugo Poblaciones, Sergi Blanca y Unai Hervella al equipo.
+\item Preparamos el README con el nombre del proyecto, la frase de venta, los integrantes y una explicación de lo que queremos hacer.
+\item Creamos las carpetas para la documentación, los diseños, las configuraciones y los scripts. Dentro de \texttt{docs/memoria} guardamos la memoria y su código LaTeX.
+\item Creamos el tablero Kanban con las columnas Backlog, Por hacer, En curso, En revisión y Hecho, y registramos más de 15 tareas iniciales.
+\item Creamos los hitos Sprint 1 y Sprint 2 para agrupar las tareas.
+\item Documentamos el reparto de roles y las condiciones para considerar terminada una tarea: completar el trabajo, comprobarlo, guardar evidencias y revisarlo con otro compañero.
+\item Registramos la planificación, el seguimiento, la revisión y la retrospectiva del Sprint 1 mediante issues de GitHub.
+\item Los tres miembros hicimos aportaciones al repositorio mediante commits.
+\end{itemize}
+
+\subsection{Resultado}
+Al terminar el sprint teníamos la base de trabajo del equipo preparada. El repositorio permite guardar los archivos y el tablero ayuda a ver qué estamos haciendo y qué queda pendiente. Nos costó aprender a usar las issues, las etiquetas y los hitos, por lo que acordamos mantener el tablero actualizado conforme avanzamos.
+
+\subsection{Dónde se puede consultar}
+\begin{itemize}
+\item \href{https://github.com/hugopoblaciones/ServerFort}{Repositorio y documentación de ServerFort}.
+\item \href{https://github.com/users/hugopoblaciones/projects/3}{Tablero Kanban}.
+\item \href{https://github.com/hugopoblaciones/ServerFort/issues/21}{Planificación y seguimiento del Sprint 1}.
+\item \href{https://github.com/hugopoblaciones/ServerFort/issues/34}{Review del Sprint 1} y \href{https://github.com/hugopoblaciones/ServerFort/issues/35}{retrospectiva}.
+\end{itemize}
+
+\clearpage
+\section{Sprint 2: máquinas virtuales y acceso por SSH}
+\subsection{Objetivo}
+Empezar el montaje del proyecto en VMware. Preparamos un servidor principal y los clientes que usaremos para probar los servicios. También configuramos OpenSSH para poder administrar el servidor desde una terminal de otro equipo.
+
+\subsection{Creación de las máquinas}
+Creamos cuatro máquinas virtuales:
+\begin{itemize}
+\item \textbf{Un servidor con Ubuntu Server 26.04.1 LTS.} Está en el ordenador de Hugo. Funciona sin escritorio gráfico y será donde instalemos la web y los demás servicios.
+\item \textbf{Tres clientes con Ubuntu Desktop 26.04.1 LTS.} Hugo, Sergi y Unai crearon una máquina cliente cada uno. Tienen escritorio y navegador para hacer las pruebas.
+\end{itemize}
+Elegimos Ubuntu Server para alojar los servicios y Ubuntu Desktop para simular los ordenadores que los utilizarán. VMware permite hacer las pruebas sin instalar estos sistemas directamente sobre nuestros ordenadores.
+
+\subsection{Red y prueba de comunicación}
+Configuramos las máquinas con NAT en VMware. En la prueba local realizada por Hugo, el servidor tenía la dirección \texttt{192.168.4.135/24}. La máscara es \texttt{255.255.255.0}. La IP se asignó automáticamente, por lo que puede cambiar al volver a encender la máquina.
+
+Desde la terminal del cliente de Hugo ejecutamos:
+\begin{verbatim}
+ping -c 4 192.168.4.135
+\end{verbatim}
+El servidor respondió a los cuatro paquetes enviados y no se perdió ninguno: el resultado fue un 0\,\% de pérdida. Esta prueba confirmó la comunicación entre el cliente y el servidor del ordenador de Hugo.
+
+\subsection{Usuarios y mantenimiento}
+Creamos cuentas individuales en el servidor con \texttt{adduser} y añadimos las cuentas del equipo al grupo \texttt{sudo} para permitir las tareas de administración. En la configuración se utilizaron estos comandos:
+\begin{verbatim}
+sudo adduser hugo
+sudo adduser sergi
+sudo adduser unai
+sudo usermod -aG sudo hugo
+sudo usermod -aG sudo sergi
+sudo usermod -aG sudo unai
+\end{verbatim}
+Hugo ya tenía también la cuenta inicial \texttt{hugopoblaciones}, que fue la utilizada en la prueba de SSH. Las cuentas permiten trabajar sin compartir el mismo usuario; el grupo \texttt{sudo} permite ejecutar comandos con permisos de administrador.
+
+También actualizamos la lista de paquetes y el software del servidor:
+\begin{verbatim}
+sudo apt update && sudo apt upgrade -y
+\end{verbatim}
+
+\subsection{Configuración y prueba de SSH}
+Instalamos y activamos OpenSSH en Ubuntu Server. Comprobamos su estado con:
+\begin{verbatim}
+systemctl is-active ssh
+\end{verbatim}
+La respuesta fue \texttt{active}. Después, desde Ubuntu Desktop, Hugo ejecutó:
+\begin{verbatim}
+ssh hugopoblaciones@192.168.4.135
+\end{verbatim}
+Tras introducir la contraseña de su cuenta del servidor, apareció la bienvenida de Ubuntu Server. Esto confirmó que el cliente de Hugo podía iniciar una sesión SSH en el servidor.
+
+SSH nos servirá para que Sergi y Unai puedan trabajar en ese mismo servidor desde sus clientes, cada uno con su cuenta. Al cierre de este apartado, queda por comprobar su acceso desde sus respectivos ordenadores: tener cada equipo en NAT no los conecta automáticamente entre sí.
+
+\subsection{Resultado y dificultades}
+Terminamos el montaje de las máquinas, la preparación de las cuentas y la prueba local de comunicación y acceso por SSH. Las tareas \href{https://github.com/hugopoblaciones/ServerFort/issues/3}{\#3}, \href{https://github.com/hugopoblaciones/ServerFort/issues/4}{\#4}, \href{https://github.com/hugopoblaciones/ServerFort/issues/5}{\#5}, \href{https://github.com/hugopoblaciones/ServerFort/issues/6}{\#6}, \href{https://github.com/hugopoblaciones/ServerFort/issues/7}{\#7}, \href{https://github.com/hugopoblaciones/ServerFort/issues/8}{\#8} y \href{https://github.com/hugopoblaciones/ServerFort/issues/12}{\#12} recogen estas actividades en el hito Sprint 2.
+
+La organización y la documentación nos llevaron más tiempo del esperado. Empezamos a montar las máquinas antes de escribir todos los pasos, así que necesitamos completar la guía con lo que hicimos y las pruebas. Apache, Samba y los demás servicios todavía no forman parte del trabajo realizado en este sprint.
 
 \end{document}
